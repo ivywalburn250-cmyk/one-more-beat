@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>One More Beat</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #0a0a0a;
+    overflow: hidden;
+    touch-action: manipulation;
+    font-family: system-ui, sans-serif;
+  }
+
+  canvas {
+    display: block;
+  }
+
+  #score {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #fff;
+    font-size: 20px;
+    opacity: 0.9;
+  }
+
+  #retry {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 28px;
+    background: rgba(0,0,0,0.6);
+  }
+</style>
+</head>
+<body>
+
+<div id="score">0</div>
+<div id="retry">Tap to Retry</div>
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const scoreEl = document.getElementById("score");
+const retryEl = document.getElementById("retry");
+
+let w, h, center;
+let running = false;
+let score = 0;
+let speed = 2;
+let ringRadius = 40;
+let target = null;
+
+function resize() {
+  w = canvas.width = window.innerWidth;
+  h = canvas.height = window.innerHeight;
+  center = { x: w / 2, y: h / 2 };
+}
+window.addEventListener("resize", resize);
+resize();
+
+function spawnTarget() {
+  target = {
+    radius: 10,
+    dist: Math.max(w, h) / 2,
+    speed: speed,
+  };
+}
+
+function startGame() {
+  score = 0;
+  speed = 2;
+  running = true;
+  retryEl.style.display = "none";
+  spawnTarget();
+}
+
+function endGame() {
+  running = false;
+  retryEl.style.display = "flex";
+}
+
+canvas.addEventListener("touchstart", handleTap);
+canvas.addEventListener("mousedown", handleTap);
+
+function handleTap() {
+  if (!running) {
+    startGame();
+    return;
+  }
+
+  const diff = Math.abs(target.dist - ringRadius);
+
+  if (diff < 8) {
+    // perfect / near-miss
+    score += diff < 3 ? 3 : 1;
+    speed += 0.15;
+    spawnTarget();
+    navigator.vibrate?.(10);
+  } else {
+    endGame();
+    navigator.vibrate?.(100);
+  }
+}
+
+function update() {
+  ctx.clearRect(0, 0, w, h);
+
+  // center ring
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(center.x, center.y, ringRadius, 0, Math.PI * 2);
+  ctx.stroke();
+
+  if (running && target) {
+    target.dist -= target.speed;
+
+    // target circle
+    ctx.fillStyle = "#00e5ff";
+    ctx.beginPath();
+    ctx.arc(center.x, center.y, target.dist, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (target.dist < ringRadius - 12) {
+      endGame();
+    }
+  }
+
+  scoreEl.textContent = score;
+  requestAnimationFrame(update);
+}
+
+update();
+</script>
+</body>
+</html>
